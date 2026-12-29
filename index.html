@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Ideas de la charla</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Jost:wght@700&family=Libre+Baskerville:ital,wght@1,700&family=Nunito:wght@800&family=Playfair+Display:wght@400&family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color-scheme:dark;background:radial-gradient(120vw 70vh at 50% -5%,#1b3a80 0,transparent 70%),#070b1a;color:#e8ecf8;font:16px/1.5 Inter,system-ui,sans-serif;overflow-wrap:break-word}
+main{max-width:680px;margin:0 auto;padding:36px 20px 48px}
+#t{margin:0;color:#b4c0e2;font-size:17px}
+#p{margin:2px 0 0;color:#b4c0e2;font-size:15px}
+h1{font:900 clamp(32px,9vw,50px)/1.08 Inter,sans-serif;letter-spacing:-.025em;margin:18px 0 34px;color:#eaf2ff;text-wrap:balance}
+h1 b{font-weight:900;color:#6fe3ff}
+section{margin:0 0 34px}
+h2{font-size:16px;font-weight:600;margin:0 0 12px;color:var(--c);display:flex;align-items:center;gap:10px}
+h2::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+section p{margin:0 0 16px;font-size:23px;line-height:1.24}
+section p b{font-weight:inherit;color:var(--a)}
+.t0{font-family:Inter;font-weight:800;letter-spacing:-.02em;--a:#6fe3ff}
+.t1{font-family:Jost;font-weight:700;color:#fff1d6;--a:#ffc857}
+.t2{font-family:'Libre Baskerville',serif;font-style:italic;font-weight:700;font-size:21px!important;color:#ffe4e8;--a:#ff7a8a}
+.t3{font-family:Nunito;font-weight:800;color:#ddfbf5;--a:#5eead4}
+.t4{font-family:'Playfair Display',serif;color:#f5e9d3;--a:#e9b872}
+.t5{font-family:'Barlow Condensed';font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:26px!important;color:#f0ffe0;--a:#b7f171}
+button{width:100%;min-height:48px;border:0;border-radius:10px;background:#7aa2ff;color:#06091a;font:600 16px Inter,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+footer{margin-top:22px;text-align:center;font-size:13px;color:#a3aecf}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <p id="t"></p><p id="p"></p>
+  <h1 id="s">Ideas de la charla</h1>
+  <div id="h"></div>
+  <p id="vacia">Esta página muestra las ideas de una charla hecha con Relieve. Para verlas, lee con la cámara el código QR que aparece al final de la charla.</p>
+  <button id="copiar" hidden>Copiar las ideas</button>
+  <footer>Hecho con Relieve. Emilio Sáez Soro. 2026</footer>
+</main>
+<script>
+{
+/* El enlace lleva las ideas comprimidas tras la almohadilla:
+   título, ponente, síntesis y después «#hilo» o «<tono>idea», una por línea; *así* se marca la palabra clave. */
+const $ = id => document.getElementById(id), C = ['#6fe3ff', '#ffc857', '#ff7a8a', '#b7f171'];
+let texto = '';
+function rico(el, s) { s.split('*').forEach((x, i) => { if (!x) return; if (i % 2) { const b = document.createElement('b'); b.textContent = x; el.append(b); } else el.append(x); }); }
+async function leer() {
+  const k = location.hash.slice(1); if (k.length < 8) return;
+  try {
+    const b = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const s = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const [t, p, sin, ...resto] = s.split('\n');
+    $('t').textContent = t; $('p').textContent = p; $('s').textContent = ''; rico($('s'), sin || t); $('h').textContent = '';
+    let sec = null, n = 0;
+    for (const l of resto) {
+      if (l[0] === '#') { sec = document.createElement('section'); sec.style.setProperty('--c', C[n++ % 4]); const h = document.createElement('h2'); h.textContent = l.slice(1); sec.append(h); $('h').append(sec); }
+      else if (sec && l.length > 1) { const e = document.createElement('p'); e.className = 't' + (+l[0] || 0); rico(e, +l[0] === 4 ? '«' + l.slice(1) + '»' : l.slice(1)); sec.append(e); }
+    }
+    texto = [t, p, '', sin, ...resto.map(l => l[0] === '#' ? '\n' + l.slice(1) : '- ' + l.slice(1))].join('\n').replace(/\*/g, '').trim();
+    $('vacia').hidden = true; $('copiar').hidden = false;
+  } catch { $('vacia').textContent = 'No se ha podido leer este enlace completo. Prueba a escanear el código otra vez, más cerca.'; $('vacia').hidden = false; }
+}
+$('copiar').onclick = async () => { try { await navigator.clipboard.writeText(texto); $('copiar').textContent = 'Copiadas'; } catch { $('copiar').textContent = 'Mantén pulsado el texto para copiarlo'; } setTimeout(() => $('copiar').textContent = 'Copiar las ideas', 2500); };
+addEventListener('hashchange', leer); leer();
+}
+</script>
+</body>
+</html>
